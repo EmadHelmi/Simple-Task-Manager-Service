@@ -1,0 +1,322 @@
+basePath: /
+definitions:
+  domain.TaskStatus:
+    enum:
+    - pending
+    - in_progress
+    - completed
+    type: string
+    x-enum-varnames:
+    - TaskStatusPending
+    - TaskStatusInProgress
+    - TaskStatusCompleted
+  httpapi.APIError:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  httpapi.CreateTaskRequest:
+    properties:
+      assignee:
+        type: string
+      description:
+        type: string
+      status:
+        $ref: '#/definitions/domain.TaskStatus'
+      title:
+        type: string
+    required:
+    - title
+    type: object
+  httpapi.DeleteEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/httpapi.DeleteResponse'
+      error:
+        $ref: '#/definitions/httpapi.APIError'
+      meta: {}
+      success:
+        type: boolean
+    type: object
+  httpapi.DeleteResponse:
+    properties:
+      deleted:
+        type: boolean
+    type: object
+  httpapi.ErrorEnvelope:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/httpapi.APIError'
+      meta: {}
+      success:
+        type: boolean
+    type: object
+  httpapi.HealthEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/httpapi.HealthResponse'
+      error:
+        $ref: '#/definitions/httpapi.APIError'
+      meta: {}
+      success:
+        type: boolean
+    type: object
+  httpapi.HealthResponse:
+    properties:
+      status:
+        type: string
+    type: object
+  httpapi.PageMeta:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  httpapi.TaskEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/httpapi.TaskResponse'
+      error:
+        $ref: '#/definitions/httpapi.APIError'
+      meta: {}
+      success:
+        type: boolean
+    type: object
+  httpapi.TaskListEnvelope:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/httpapi.TaskResponse'
+        type: array
+      error:
+        $ref: '#/definitions/httpapi.APIError'
+      meta:
+        $ref: '#/definitions/httpapi.PageMeta'
+      success:
+        type: boolean
+    type: object
+  httpapi.TaskResponse:
+    properties:
+      assignee:
+        type: string
+      completed_at:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      status:
+        $ref: '#/definitions/domain.TaskStatus'
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  httpapi.UpdateTaskRequest:
+    properties:
+      assignee:
+        type: string
+      description:
+        type: string
+      status:
+        $ref: '#/definitions/domain.TaskStatus'
+      title:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: REST API for managing ToDo tasks with Gin, PostgreSQL, Prometheus metrics,
+    and simple tracing.
+  title: ToDo Task Manager API
+  version: "1.0"
+paths:
+  /healthz:
+    get:
+      description: Check whether the API process is reachable.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.HealthEnvelope'
+      summary: Health check
+      tags:
+      - health
+  /tasks:
+    get:
+      description: List tasks with pagination and optional status or assignee filters.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Page size
+        in: query
+        maximum: 100
+        name: page_size
+        type: integer
+      - description: Task status
+        enum:
+        - pending
+        - in_progress
+        - completed
+        in: query
+        name: status
+        type: string
+      - description: Assignee
+        in: query
+        name: assignee
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.TaskListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+      summary: List tasks
+      tags:
+      - tasks
+    post:
+      consumes:
+      - application/json
+      description: Create a new task. If status is omitted, the task starts as pending.
+      parameters:
+      - description: Task creation payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.CreateTaskRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/httpapi.TaskEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+      summary: Create a task
+      tags:
+      - tasks
+  /tasks/{id}:
+    delete:
+      description: Delete a task by id.
+      parameters:
+      - description: Task id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.DeleteEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+      summary: Delete a task
+      tags:
+      - tasks
+    get:
+      description: Get a task by id.
+      parameters:
+      - description: Task id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.TaskEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+      summary: Get a task
+      tags:
+      - tasks
+    patch:
+      consumes:
+      - application/json
+      description: Patch task fields. Setting status to completed also sets completed_at.
+      parameters:
+      - description: Task id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Task update payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.UpdateTaskRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.TaskEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorEnvelope'
+      summary: Update a task
+      tags:
+      - tasks
+schemes:
+- http
+swagger: "2.0"

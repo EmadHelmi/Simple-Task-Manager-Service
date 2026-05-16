@@ -22,7 +22,7 @@ func TestTaskHandlerCRUD(t *testing.T) {
 	}
 
 	var created struct {
-		Data taskResponse `json:"data"`
+		Data TaskResponse `json:"data"`
 	}
 	if err := json.Unmarshal(createRecorder.Body.Bytes(), &created); err != nil {
 		t.Fatalf("decode create response: %v", err)

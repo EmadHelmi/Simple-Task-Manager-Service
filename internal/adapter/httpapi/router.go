@@ -3,10 +3,13 @@ package httpapi
 import (
 	"net/http"
 
+	_ "github.com/emad/todo_app/docs"
 	"github.com/emad/todo_app/internal/observability"
 	"github.com/emad/todo_app/internal/usecase"
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 // NewRouter builds the Gin HTTP router.
@@ -17,10 +20,9 @@ func NewRouter(taskService *usecase.TaskService, metrics *observability.Metrics)
 
 	handler := NewTaskHandler(taskService, metrics)
 
-	router.GET("/healthz", func(c *gin.Context) {
-		writeSuccess(c, http.StatusOK, gin.H{"status": "ok"}, nil)
-	})
+	router.GET("/healthz", Health)
 	router.GET("/metrics", gin.WrapH(promhttp.HandlerFor(metrics.Registry, promhttp.HandlerOpts{})))
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	router.POST("/tasks", handler.Create)
 	router.GET("/tasks", handler.List)
 	router.GET("/tasks/:id", handler.Get)
@@ -28,4 +30,15 @@ func NewRouter(taskService *usecase.TaskService, metrics *observability.Metrics)
 	router.DELETE("/tasks/:id", handler.Delete)
 
 	return router
+}
+
+// Health handles GET /healthz.
+// @Summary Health check
+// @Description Check whether the API process is reachable.
+// @Tags health
+// @Produce json
+// @Success 200 {object} HealthEnvelope
+// @Router /healthz [get]
+func Health(c *gin.Context) {
+	writeSuccess(c, http.StatusOK, HealthResponse{Status: "ok"}, nil)
 }

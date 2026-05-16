@@ -22,10 +22,51 @@ type APIError struct {
 	Message string `json:"message"`
 }
 
-type pageMeta struct {
+// PageMeta contains pagination metadata.
+type PageMeta struct {
 	Page     int   `json:"page"`
 	PageSize int   `json:"page_size"`
 	Total    int64 `json:"total"`
+}
+
+// TaskEnvelope documents a single-task success response.
+type TaskEnvelope struct {
+	Success bool         `json:"success"`
+	Data    TaskResponse `json:"data"`
+	Error   *APIError    `json:"error"`
+	Meta    any          `json:"meta"`
+}
+
+// TaskListEnvelope documents a paginated task list response.
+type TaskListEnvelope struct {
+	Success bool           `json:"success"`
+	Data    []TaskResponse `json:"data"`
+	Error   *APIError      `json:"error"`
+	Meta    PageMeta       `json:"meta"`
+}
+
+// HealthEnvelope documents the health response.
+type HealthEnvelope struct {
+	Success bool           `json:"success"`
+	Data    HealthResponse `json:"data"`
+	Error   *APIError      `json:"error"`
+	Meta    any            `json:"meta"`
+}
+
+// DeleteEnvelope documents the delete response.
+type DeleteEnvelope struct {
+	Success bool           `json:"success"`
+	Data    DeleteResponse `json:"data"`
+	Error   *APIError      `json:"error"`
+	Meta    any            `json:"meta"`
+}
+
+// ErrorEnvelope documents the standard error response.
+type ErrorEnvelope struct {
+	Success bool      `json:"success"`
+	Data    any       `json:"data"`
+	Error   *APIError `json:"error"`
+	Meta    any       `json:"meta"`
 }
 
 func writeSuccess(c *gin.Context, status int, data any, meta any) {

@@ -6,21 +6,24 @@ import (
 	"github.com/emad/todo_app/internal/domain"
 )
 
-type createTaskRequest struct {
+// CreateTaskRequest is the request body for creating a task.
+type CreateTaskRequest struct {
 	Title       string            `json:"title" binding:"required"`
 	Description string            `json:"description"`
 	Status      domain.TaskStatus `json:"status"`
 	Assignee    string            `json:"assignee"`
 }
 
-type updateTaskRequest struct {
+// UpdateTaskRequest is the request body for updating a task.
+type UpdateTaskRequest struct {
 	Title       *string            `json:"title"`
 	Description *string            `json:"description"`
 	Status      *domain.TaskStatus `json:"status"`
 	Assignee    *string            `json:"assignee"`
 }
 
-type taskResponse struct {
+// TaskResponse is the API representation of a task.
+type TaskResponse struct {
 	ID          string            `json:"id"`
 	Title       string            `json:"title"`
 	Description string            `json:"description"`
@@ -31,8 +34,18 @@ type taskResponse struct {
 	CompletedAt *time.Time        `json:"completed_at"`
 }
 
-func toTaskResponse(task domain.Task) taskResponse {
-	return taskResponse{
+// HealthResponse is returned by the health endpoint.
+type HealthResponse struct {
+	Status string `json:"status"`
+}
+
+// DeleteResponse is returned after a task is deleted.
+type DeleteResponse struct {
+	Deleted bool `json:"deleted"`
+}
+
+func toTaskResponse(task domain.Task) TaskResponse {
+	return TaskResponse{
 		ID:          task.ID,
 		Title:       task.Title,
 		Description: task.Description,
@@ -44,8 +57,8 @@ func toTaskResponse(task domain.Task) taskResponse {
 	}
 }
 
-func toTaskResponses(tasks []domain.Task) []taskResponse {
-	responses := make([]taskResponse, 0, len(tasks))
+func toTaskResponses(tasks []domain.Task) []TaskResponse {
+	responses := make([]TaskResponse, 0, len(tasks))
 	for _, task := range tasks {
 		responses = append(responses, toTaskResponse(task))
 	}
