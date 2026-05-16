@@ -104,4 +104,10 @@ func TestHealthAndMetrics(t *testing.T) {
 	if metricsRecorder.Code != http.StatusOK {
 		t.Fatalf("GET /metrics status = %d", metricsRecorder.Code)
 	}
+
+	pprofRecorder := httptest.NewRecorder()
+	router.ServeHTTP(pprofRecorder, httptest.NewRequest(http.MethodGet, "/debug/pprof/", nil))
+	if pprofRecorder.Code != http.StatusOK {
+		t.Fatalf("GET /debug/pprof/ status = %d", pprofRecorder.Code)
+	}
 }

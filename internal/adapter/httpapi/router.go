@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	nethttpPprof "net/http/pprof"
 
 	_ "github.com/emad/todo_app/docs"
 	"github.com/emad/todo_app/internal/observability"
@@ -22,6 +23,7 @@ func NewRouter(taskService *usecase.TaskService, metrics *observability.Metrics)
 
 	router.GET("/healthz", Health)
 	router.GET("/metrics", gin.WrapH(promhttp.HandlerFor(metrics.Registry, promhttp.HandlerOpts{})))
+	registerPprofRoutes(router)
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	router.POST("/tasks", handler.Create)
 	router.GET("/tasks", handler.List)
@@ -41,4 +43,20 @@ func NewRouter(taskService *usecase.TaskService, metrics *observability.Metrics)
 // @Router /healthz [get]
 func Health(c *gin.Context) {
 	writeSuccess(c, http.StatusOK, HealthResponse{Status: "ok"}, nil)
+}
+
+func registerPprofRoutes(router *gin.Engine) {
+	group := router.Group("/debug/pprof")
+	group.GET("/", gin.WrapF(nethttpPprof.Index))
+	group.GET("/cmdline", gin.WrapF(nethttpPprof.Cmdline))
+	group.GET("/profile", gin.WrapF(nethttpPprof.Profile))
+	group.POST("/symbol", gin.WrapF(nethttpPprof.Symbol))
+	group.GET("/symbol", gin.WrapF(nethttpPprof.Symbol))
+	group.GET("/trace", gin.WrapF(nethttpPprof.Trace))
+	group.GET("/allocs", gin.WrapH(nethttpPprof.Handler("allocs")))
+	group.GET("/block", gin.WrapH(nethttpPprof.Handler("block")))
+	group.GET("/goroutine", gin.WrapH(nethttpPprof.Handler("goroutine")))
+	group.GET("/heap", gin.WrapH(nethttpPprof.Handler("heap")))
+	group.GET("/mutex", gin.WrapH(nethttpPprof.Handler("mutex")))
+	group.GET("/threadcreate", gin.WrapH(nethttpPprof.Handler("threadcreate")))
 }
