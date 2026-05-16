@@ -8,6 +8,7 @@ type Config struct {
 	DatabaseDSN string
 	Environment string
 	AutoMigrate bool
+	EnablePprof bool
 }
 
 // Load reads configuration from environment variables and applies defaults for local development.
@@ -17,6 +18,7 @@ func Load() Config {
 		DatabaseDSN: getenv("DATABASE_DSN", "postgres://todo:todo@localhost:5432/todo?sslmode=disable"),
 		Environment: getenv("APP_ENV", "development"),
 		AutoMigrate: getenv("AUTO_MIGRATE", "false") == "true",
+		EnablePprof: getenv("ENABLE_PPROF", "false") == "true",
 	}
 }
 

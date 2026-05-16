@@ -15,6 +15,16 @@ import (
 
 // NewRouter builds the Gin HTTP router.
 func NewRouter(taskService *usecase.TaskService, metrics *observability.Metrics) *gin.Engine {
+	return NewRouterWithOptions(taskService, metrics, RouterOptions{})
+}
+
+// RouterOptions controls optional development and diagnostic routes.
+type RouterOptions struct {
+	EnablePprof bool
+}
+
+// NewRouterWithOptions builds the Gin HTTP router with explicit optional routes.
+func NewRouterWithOptions(taskService *usecase.TaskService, metrics *observability.Metrics, options RouterOptions) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.New()
 	router.Use(gin.Recovery(), observability.RequestIDMiddleware(), metrics.GinMiddleware())
@@ -23,7 +33,9 @@ func NewRouter(taskService *usecase.TaskService, metrics *observability.Metrics)
 
 	router.GET("/healthz", Health)
 	router.GET("/metrics", gin.WrapH(promhttp.HandlerFor(metrics.Registry, promhttp.HandlerOpts{})))
-	registerPprofRoutes(router)
+	if options.EnablePprof {
+		registerPprofRoutes(router)
+	}
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	router.POST("/tasks", handler.Create)
 	router.GET("/tasks", handler.List)

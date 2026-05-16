@@ -104,6 +104,14 @@ func TestHealthAndMetrics(t *testing.T) {
 	if metricsRecorder.Code != http.StatusOK {
 		t.Fatalf("GET /metrics status = %d", metricsRecorder.Code)
 	}
+}
+
+func TestPprofRoutesCanBeEnabled(t *testing.T) {
+	router := NewRouterWithOptions(
+		usecase.NewTaskService(usecase.NewMemoryTaskRepository()),
+		observability.NewMetrics(),
+		RouterOptions{EnablePprof: true},
+	)
 
 	pprofRecorder := httptest.NewRecorder()
 	router.ServeHTTP(pprofRecorder, httptest.NewRequest(http.MethodGet, "/debug/pprof/", nil))

@@ -42,7 +42,9 @@ func newServeCommand() *cobra.Command {
 
 			metrics := observability.NewMetrics()
 			taskService := usecase.NewTaskService(postgres.NewTaskRepository(pool))
-			router := httpapi.NewRouter(taskService, metrics)
+			router := httpapi.NewRouterWithOptions(taskService, metrics, httpapi.RouterOptions{
+				EnablePprof: cfg.EnablePprof,
+			})
 
 			server := &http.Server{
 				Addr:              fmt.Sprintf(":%s", cfg.HTTPPort),

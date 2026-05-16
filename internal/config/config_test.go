@@ -7,6 +7,7 @@ func TestLoadUsesDefaults(t *testing.T) {
 	t.Setenv("DATABASE_DSN", "")
 	t.Setenv("APP_ENV", "")
 	t.Setenv("AUTO_MIGRATE", "")
+	t.Setenv("ENABLE_PPROF", "")
 
 	cfg := Load()
 	if cfg.HTTPPort != "8080" {
@@ -21,6 +22,9 @@ func TestLoadUsesDefaults(t *testing.T) {
 	if cfg.AutoMigrate {
 		t.Fatal("AutoMigrate should default to false")
 	}
+	if cfg.EnablePprof {
+		t.Fatal("EnablePprof should default to false")
+	}
 }
 
 func TestLoadUsesEnvironment(t *testing.T) {
@@ -28,9 +32,10 @@ func TestLoadUsesEnvironment(t *testing.T) {
 	t.Setenv("DATABASE_DSN", "postgres://example")
 	t.Setenv("APP_ENV", "test")
 	t.Setenv("AUTO_MIGRATE", "true")
+	t.Setenv("ENABLE_PPROF", "true")
 
 	cfg := Load()
-	if cfg.HTTPPort != "9090" || cfg.DatabaseDSN != "postgres://example" || cfg.Environment != "test" || !cfg.AutoMigrate {
+	if cfg.HTTPPort != "9090" || cfg.DatabaseDSN != "postgres://example" || cfg.Environment != "test" || !cfg.AutoMigrate || !cfg.EnablePprof {
 		t.Fatalf("unexpected config: %+v", cfg)
 	}
 }

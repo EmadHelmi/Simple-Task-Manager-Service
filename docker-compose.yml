@@ -4,8 +4,9 @@ services:
     environment:
       HTTP_PORT: "8080"
       APP_ENV: production
-      DATABASE_DSN: postgres://todo:todo@postgres:5432/todo?sslmode=disable
+      DATABASE_DSN: postgres://todo:${POSTGRES_PASSWORD:-todo}@postgres:5432/todo?sslmode=disable
       AUTO_MIGRATE: "true"
+      ENABLE_PPROF: ${ENABLE_PPROF:-false}
     ports:
       - "8080:8080"
     depends_on:
@@ -21,7 +22,7 @@ services:
     image: postgres:14.15
     environment:
       POSTGRES_USER: todo
-      POSTGRES_PASSWORD: todo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-todo}
       POSTGRES_DB: todo
     ports:
       - "5432:5432"
