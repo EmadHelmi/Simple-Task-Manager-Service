@@ -1,0 +1,634 @@
+{
+  "info": {
+    "name": "ToDo Task Manager API",
+    "description": "Postman collection for the Go/Gin ToDo Task Manager API. Import the matching local environment, run Health first, then run the Happy Path folder in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const now = new Date().toISOString();",
+          "const random = Math.floor(Math.random() * 100000);",
+          "",
+          "function ensureVariable(scope, key, value) {",
+          "  if (!scope.get(key)) {",
+          "    scope.set(key, value);",
+          "  }",
+          "}",
+          "",
+          "ensureVariable(pm.collectionVariables, 'base_url', 'http://localhost:8080');",
+          "ensureVariable(pm.collectionVariables, 'page', '1');",
+          "ensureVariable(pm.collectionVariables, 'page_size', '20');",
+          "ensureVariable(pm.collectionVariables, 'task_status_pending', 'pending');",
+          "ensureVariable(pm.collectionVariables, 'task_status_in_progress', 'in_progress');",
+          "ensureVariable(pm.collectionVariables, 'task_status_completed', 'completed');",
+          "",
+          "pm.collectionVariables.set('request_id', `postman-${Date.now()}-${random}`);",
+          "pm.collectionVariables.set('generated_at', now);",
+          "pm.collectionVariables.set('dynamic_task_title', `Postman task ${random}`);",
+          "pm.collectionVariables.set('dynamic_task_description', `Created by Postman at ${now}`);",
+          "pm.collectionVariables.set('dynamic_task_assignee', `qa-${random}`);",
+          "pm.collectionVariables.set('updated_task_title', `Updated Postman task ${random}`);",
+          "",
+          "pm.request.headers.upsert({ key: 'X-Request-ID', value: pm.collectionVariables.get('request_id') });",
+          "if (pm.request.body && pm.request.body.mode === 'raw') {",
+          "  pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('response time is below 1000ms', function () {",
+          "  pm.expect(pm.response.responseTime).to.be.below(1000);",
+          "});",
+          "",
+          "pm.test('server does not return a 5xx status', function () {",
+          "  pm.expect(pm.response.code).to.be.below(500);",
+          "});",
+          "",
+          "pm.test('request id header is returned when available', function () {",
+          "  if (pm.response.headers.has('X-Request-ID')) {",
+          "    pm.expect(pm.response.headers.get('X-Request-ID')).to.eql(pm.collectionVariables.get('request_id'));",
+          "  }",
+          "});",
+          "",
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (contentType.includes('application/json')) {",
+          "  const json = pm.response.json();",
+          "  pm.collectionVariables.set('last_response_json', JSON.stringify(json));",
+          "",
+          "  pm.test('response uses the standard envelope', function () {",
+          "    pm.expect(json).to.have.all.keys('success', 'data', 'error', 'meta');",
+          "    pm.expect(json.success).to.be.a('boolean');",
+          "  });",
+          "",
+          "  pm.test('error shape is valid when request fails', function () {",
+          "    if (json.success === false) {",
+          "      pm.expect(json.data).to.eql(null);",
+          "      pm.expect(json.error).to.be.an('object');",
+          "      pm.expect(json.error.code).to.be.a('string').and.not.empty;",
+          "      pm.expect(json.error.message).to.be.a('string').and.not.empty;",
+          "    }",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "task_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "not_found_task_id",
+      "value": "00000000-0000-0000-0000-000000000000",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "page_size",
+      "value": "20",
+      "type": "string"
+    },
+    {
+      "key": "task_status_pending",
+      "value": "pending",
+      "type": "string"
+    },
+    {
+      "key": "task_status_in_progress",
+      "value": "in_progress",
+      "type": "string"
+    },
+    {
+      "key": "task_status_completed",
+      "value": "completed",
+      "type": "string"
+    },
+    {
+      "key": "dynamic_task_title",
+      "value": "Postman task",
+      "type": "string"
+    },
+    {
+      "key": "dynamic_task_description",
+      "value": "Created by Postman",
+      "type": "string"
+    },
+    {
+      "key": "dynamic_task_assignee",
+      "value": "qa",
+      "type": "string"
+    },
+    {
+      "key": "updated_task_title",
+      "value": "Updated Postman task",
+      "type": "string"
+    },
+    {
+      "key": "request_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "generated_at",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "last_response_json",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "Health and Observability",
+      "description": "Operational endpoints for health checks and Prometheus metrics.",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('health check returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('health status is ok', function () { pm.expect(pm.response.json().data.status).to.eql('ok'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/healthz",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "healthz"
+              ]
+            },
+            "description": "Verifies the service is reachable and healthy."
+          },
+          "response": []
+        },
+        {
+          "name": "Prometheus Metrics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('metrics endpoint returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('metrics payload contains required collectors', function () {",
+                  "  const text = pm.response.text();",
+                  "  pm.expect(text).to.include('requests_total');",
+                  "  pm.expect(text).to.include('request_latency_seconds');",
+                  "  pm.expect(text).to.include('tasks_count');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/metrics",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metrics"
+              ]
+            },
+            "description": "Checks that required Prometheus collectors are exposed."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tasks Happy Path",
+      "description": "Run this folder in order. Create stores task_id for later requests.",
+      "item": [
+        {
+          "name": "Create Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('task is created', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('created task has expected fields', function () {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.data.title).to.eql(pm.collectionVariables.get('dynamic_task_title'));",
+                  "  pm.expect(body.data.status).to.eql(pm.collectionVariables.get('task_status_pending'));",
+                  "});",
+                  "pm.collectionVariables.set('task_id', body.data.id);",
+                  "pm.environment.set('task_id', body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks"
+              ]
+            },
+            "description": "Creates a pending task and stores its id in collection and environment variables.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{dynamic_task_title}}\",\n  \"description\": \"{{dynamic_task_description}}\",\n  \"assignee\": \"{{dynamic_task_assignee}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Tasks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('tasks are listed', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('list response contains array and pagination metadata', function () {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.meta.page).to.eql(Number(pm.collectionVariables.get('page')));",
+                  "  pm.expect(body.meta.page_size).to.eql(Number(pm.collectionVariables.get('page_size')));",
+                  "  pm.expect(body.meta.total).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}"
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}"
+                },
+                {
+                  "key": "assignee",
+                  "value": "{{dynamic_task_assignee}}"
+                }
+              ]
+            },
+            "description": "Lists tasks using pagination and assignee filtering."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Task By ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('task is returned', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('returned task matches stored task id', function () {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.id).to.eql(pm.collectionVariables.get('task_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "Fetches the task created earlier in the run."
+          },
+          "response": []
+        },
+        {
+          "name": "Complete Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('task is updated', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('task is completed and timestamped', function () {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.title).to.eql(pm.collectionVariables.get('updated_task_title'));",
+                  "  pm.expect(body.data.status).to.eql(pm.collectionVariables.get('task_status_completed'));",
+                  "  pm.expect(body.data.completed_at).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "Updates the task and marks it completed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{updated_task_title}}\",\n  \"status\": \"{{task_status_completed}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('task is deleted', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('delete marker is true', function () {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.deleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "Deletes the task created earlier in the run."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Deleted Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('missing task returns 404', function () { pm.response.to.have.status(404); });",
+                  "const body = pm.response.json();",
+                  "pm.test('missing task error code is stable', function () {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error.code).to.eql('task_not_found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "Confirms the deleted task is no longer available."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Validation and Error Examples",
+      "description": "Negative examples that verify standard error responses.",
+      "item": [
+        {
+          "name": "Create Task - Missing Title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('invalid create returns 400', function () { pm.response.to.have.status(400); });",
+                  "const body = pm.response.json();",
+                  "pm.test('invalid create error code is stable', function () {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error.code).to.eql('invalid_task');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks"
+              ]
+            },
+            "description": "Checks validation behavior for invalid create payloads.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"This request intentionally omits the required title.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Tasks - Bad Pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('bad pagination returns 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('bad pagination uses invalid_task error code', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('invalid_task');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "zero"
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}"
+                }
+              ]
+            },
+            "description": "Checks pagination validation."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Task - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('missing task returns 404', function () { pm.response.to.have.status(404); });",
+                  "const body = pm.response.json();",
+                  "pm.test('missing task error code is stable', function () {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error.code).to.eql('task_not_found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{not_found_task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{not_found_task_id}}"
+              ]
+            },
+            "description": "Checks the standard not-found error response."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
