@@ -151,7 +151,94 @@ Metrics:
 curl http://localhost:8080/metrics
 ```
 
+pprof index:
+
+```sh
+curl http://localhost:8080/debug/pprof/
+```
+
+## Load Testing And pprof
+
+The API exposes standard Go pprof endpoints under `/debug/pprof/`. These endpoints are useful during local development and benchmark runs:
+
+- `GET /debug/pprof/`
+- `GET /debug/pprof/profile?seconds=15`
+- `GET /debug/pprof/heap`
+- `GET /debug/pprof/goroutine`
+
+Run the built-in load scenario against a running API:
+
+```sh
+make load-test
+```
+
+The scenario is implemented in `tools/loadtest`. It repeatedly creates, lists, gets, completes, and deletes tasks with configurable concurrency and duration. The summary is written to `reports/loadtest/summary.json`.
+
+Useful overrides:
+
+```sh
+make load-test LOAD_BASE_URL=http://localhost:8080 LOAD_DURATION=60s LOAD_CONCURRENCY=16
+```
+
+Capture a CPU and heap pprof report while the load scenario is running:
+
+```sh
+make pprof-report
+```
+
+This writes:
+
+- `reports/loadtest/summary.json`
+- `reports/pprof/cpu.pprof`
+- `reports/pprof/cpu-top.txt`
+- `reports/pprof/heap.pprof`
+- `reports/pprof/heap-top.txt`
+
+Example report workflow:
+
+```sh
+docker compose up --build -d
+make pprof-report LOAD_DURATION=30s LOAD_CONCURRENCY=8 PPROF_SECONDS=15
+```
+
+The text reports show the hottest functions by CPU and heap usage. For interactive browser analysis, run:
+
+```sh
+make pprof-cpu-web
+make pprof-heap-web
+```
+
+By default, CPU opens on `http://localhost:8082` and heap opens on `http://localhost:8083`. You can override the ports:
+
+```sh
+make pprof-cpu-web PPROF_CPU_PORT=9092
+make pprof-heap-web PPROF_HEAP_PORT=9093
+```
+
+Export static SVG and PDF reports:
+
+```sh
+make pprof-export
+```
+
+Or generate one format at a time:
+
+```sh
+make pprof-cpu-svg
+make pprof-heap-svg
+make pprof-cpu-pdf
+make pprof-heap-pdf
+```
+
+These commands write `cpu.svg`, `heap.svg`, `cpu.pdf`, and `heap.pdf` under `reports/pprof/`. SVG/PDF exports require Graphviz, which can be installed with `brew install graphviz`.
+
 ## Tests And Quality Gates
+
+List all developer commands:
+
+```sh
+make help
+```
 
 ```sh
 make test
@@ -166,7 +253,3 @@ pre-commit install
 ```
 
 The local pre-commit configuration checks formatting, `go vet`, and coverage.
-
-## Optional Performance Work
-
-A future benchmark pass can add a load-test scenario and `pprof` report for list/create/update traffic and summarize the results here.
