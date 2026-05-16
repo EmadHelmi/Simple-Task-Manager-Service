@@ -48,9 +48,39 @@ docker compose up --build
 
 The API will be available at `http://localhost:8080`.
 
+After code or dependency changes, rebuild the API image instead of only restarting the existing container:
+
+```sh
+make docker-rebuild
+```
+
+`docker compose restart` only restarts the already-built container, so new routes such as Swagger UI will not appear until the image is rebuilt.
+
 ## API Documentation
 
 OpenAPI documentation lives in `docs/openapi.yaml`.
+Generated Swagger documentation is built from handler annotations:
+
+```sh
+make docs
+```
+
+When the API is running, Swagger UI is available at `http://localhost:8080/swagger/index.html`.
+
+To render the generated Swagger file without starting the API, run:
+
+```sh
+make docs-serve
+```
+
+This starts the official Swagger UI container at `http://localhost:8081` and serves `docs/swagger.yaml`.
+
+Postman assets live in `docs/postman/`:
+
+- `todo-api.postman_collection.json`
+- `todo-api.local.postman_environment.json`
+
+Import both files into Postman, select the `ToDo API Local` environment, and run the `Tasks Happy Path` folder in order.
 
 ## Response Format
 
