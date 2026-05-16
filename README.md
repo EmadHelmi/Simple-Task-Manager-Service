@@ -1,6 +1,20 @@
 # ToDo Task Manager API
 
-Backend service for managing ToDo tasks. It is written in Go with Gin, follows clean architecture boundaries, persists data in PostgreSQL, exposes Prometheus metrics, and ships with Docker Compose for local deployment.
+A production-style Go backend for managing ToDo tasks. The service uses Gin for HTTP routing, Cobra for the command entrypoint, PostgreSQL for persistence, Prometheus for metrics, Swaggo for generated API documentation, and standard Go tooling for tests, profiling, and quality checks.
+
+## Features
+
+- Clean architecture package layout with domain, use case, HTTP adapter, PostgreSQL adapter, config, and observability boundaries.
+- REST endpoints for creating, listing, reading, updating, and deleting tasks.
+- Standard response envelope for success and error responses.
+- PostgreSQL migrations and repository implementation.
+- Pagination plus filtering by task status and assignee.
+- Swagger UI and generated Swagger/OpenAPI artifacts from handler annotations.
+- Prometheus metrics for request count, request latency, and task count.
+- Optional pprof endpoints for local profiling.
+- Built-in load-test tool and pprof report workflow.
+- Docker Compose environment for API and PostgreSQL.
+- Local quality gates for formatting, vetting, generated docs, and coverage.
 
 ## Architecture
 
@@ -14,6 +28,24 @@ flowchart TD
     RepositoryInterface --> PostgresRepository[PostgreSQL Repository]
     PostgresRepository --> Postgres[(PostgreSQL)]
     Router --> Metrics[Prometheus Metrics]
+    Router --> Swagger[Swagger UI]
+    Router --> Pprof[pprof Optional]
+```
+
+## Project Layout
+
+```text
+cmd/                         Cobra command setup
+docs/                        Generated Swagger docs and Postman assets
+internal/adapter/httpapi/     Gin routes, handlers, DTOs, responses
+internal/adapter/postgres/    PostgreSQL repository and migration runner
+internal/config/              Environment configuration
+internal/domain/              Task entity, status, validation, errors
+internal/observability/       Prometheus metrics and request IDs
+internal/usecase/             Application service and repository contracts
+migrations/                   SQL schema migrations
+scripts/                      Local helper scripts
+tools/loadtest/               Built-in load-test runner
 ```
 
 ## Requirements
@@ -21,32 +53,69 @@ flowchart TD
 - Go 1.26.0
 - Docker and Docker Compose
 - PostgreSQL for non-Docker local runs
+- Graphviz for pprof SVG/PDF exports: `brew install graphviz`
 
 ## Configuration
 
-Copy `.env.example` values into your environment as needed:
+Copy `.env.example` when you want a local environment file:
+
+```sh
+cp .env.example .env
+```
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `HTTP_PORT` | `8080` | API port |
-| `APP_ENV` | `development` | Runtime environment |
+| `APP_ENV` | `development` | Runtime environment label |
+| `POSTGRES_PASSWORD` | `todo` | Local Compose PostgreSQL password |
 | `DATABASE_DSN` | `postgres://todo:todo@localhost:5432/todo?sslmode=disable` | PostgreSQL connection string |
 | `AUTO_MIGRATE` | `false` | Run SQL migrations during startup |
+| `ENABLE_PPROF` | `false` | Enable `/debug/pprof/*` diagnostic endpoints |
+
+Keep `ENABLE_PPROF=false` outside local profiling sessions.
+
+## Developer Commands
+
+List all available commands:
+
+```sh
+make help
+```
+
+Common checks:
+
+```sh
+make fmt
+make test
+make check
+```
+
+`make check` verifies formatting, `go vet`, generated Swagger docs, and at least 90% coverage for `internal/...` packages.
 
 ## Run Locally
 
+Start PostgreSQL first, then run the API:
+
 ```sh
 go mod download
-AUTO_MIGRATE=true go run . serve
+AUTO_MIGRATE=true ENABLE_PPROF=true go run . serve
 ```
 
-## Deploy With Docker Compose
+Health check:
+
+```sh
+curl http://localhost:8080/healthz
+```
+
+## Run With Docker Compose
+
+Build and start the stack:
 
 ```sh
 docker compose up --build
 ```
 
-The API will be available at `http://localhost:8080`.
+The API is available at `http://localhost:8080`.
 
 After code or dependency changes, rebuild the API image instead of only restarting the existing container:
 
@@ -54,33 +123,60 @@ After code or dependency changes, rebuild the API image instead of only restarti
 make docker-rebuild
 ```
 
-`docker compose restart` only restarts the already-built container, so new routes such as Swagger UI will not appear until the image is rebuilt.
+`docker compose restart` only restarts the already-built container, so new routes or code changes do not appear until the image is rebuilt.
+
+Stop the stack and remove the local database volume:
+
+```sh
+make docker-down
+```
+
+Enable pprof only when you need profiling:
+
+```sh
+ENABLE_PPROF=true docker compose up --build -d
+```
 
 ## API Documentation
 
-OpenAPI documentation lives in `docs/openapi.yaml`.
-Generated Swagger documentation is built from handler annotations:
+Swagger docs are generated from Go handler annotations:
 
 ```sh
 make docs
 ```
 
-When the API is running, Swagger UI is available at `http://localhost:8080/swagger/index.html`.
+Generated artifacts:
 
-To render the generated Swagger file without starting the API, run:
+- `docs/docs.go`
+- `docs/swagger.json`
+- `docs/swagger.yaml`
+
+When the API is running, Swagger UI is available at:
+
+```text
+http://localhost:8080/swagger/index.html
+```
+
+To render the generated Swagger file without starting the API:
 
 ```sh
 make docs-serve
 ```
 
-This starts the official Swagger UI container at `http://localhost:8081` and serves `docs/swagger.yaml`.
+Then open:
+
+```text
+http://localhost:8081
+```
+
+## Postman
 
 Postman assets live in `docs/postman/`:
 
 - `todo-api.postman_collection.json`
 - `todo-api.local.postman_environment.json`
 
-Import both files into Postman, select the `ToDo API Local` environment, and run the `Tasks Happy Path` folder in order.
+Import both files into Postman, select the `ToDo API Local` environment, and run the `Tasks Happy Path` folder in order. The collection includes variables, pre-request scripts, response-envelope checks, happy-path requests, validation examples, and metrics checks.
 
 ## Response Format
 
@@ -109,7 +205,7 @@ Error responses:
 }
 ```
 
-## Curl Examples
+## API Examples
 
 Create a task:
 
@@ -151,15 +247,15 @@ Metrics:
 curl http://localhost:8080/metrics
 ```
 
-pprof index:
+## Observability And Profiling
 
-```sh
-curl http://localhost:8080/debug/pprof/
+Prometheus metrics are exposed at:
+
+```text
+GET /metrics
 ```
 
-## Load Testing And pprof
-
-The API exposes standard Go pprof endpoints under `/debug/pprof/`. These endpoints are useful during local development and benchmark runs:
+Local pprof endpoints are exposed only when `ENABLE_PPROF=true`:
 
 - `GET /debug/pprof/`
 - `GET /debug/pprof/profile?seconds=15`
@@ -172,21 +268,19 @@ Run the built-in load scenario against a running API:
 make load-test
 ```
 
-The scenario is implemented in `tools/loadtest`. It repeatedly creates, lists, gets, completes, and deletes tasks with configurable concurrency and duration. The summary is written to `reports/loadtest/summary.json`.
-
 Useful overrides:
 
 ```sh
 make load-test LOAD_BASE_URL=http://localhost:8080 LOAD_DURATION=60s LOAD_CONCURRENCY=16
 ```
 
-Capture a CPU and heap pprof report while the load scenario is running:
+Capture CPU and heap pprof reports while the load scenario is running:
 
 ```sh
 make pprof-report
 ```
 
-This writes:
+Generated runtime reports are ignored by git and written under:
 
 - `reports/loadtest/summary.json`
 - `reports/pprof/cpu.pprof`
@@ -194,25 +288,11 @@ This writes:
 - `reports/pprof/heap.pprof`
 - `reports/pprof/heap-top.txt`
 
-Example report workflow:
-
-```sh
-docker compose up --build -d
-make pprof-report LOAD_DURATION=30s LOAD_CONCURRENCY=8 PPROF_SECONDS=15
-```
-
-The text reports show the hottest functions by CPU and heap usage. For interactive browser analysis, run:
+Render profiles in the browser:
 
 ```sh
 make pprof-cpu-web
 make pprof-heap-web
-```
-
-By default, CPU opens on `http://localhost:8082` and heap opens on `http://localhost:8083`. You can override the ports:
-
-```sh
-make pprof-cpu-web PPROF_CPU_PORT=9092
-make pprof-heap-web PPROF_HEAP_PORT=9093
 ```
 
 Export static SVG and PDF reports:
@@ -221,35 +301,30 @@ Export static SVG and PDF reports:
 make pprof-export
 ```
 
-Or generate one format at a time:
+## Quality Gates
+
+Run all checks:
 
 ```sh
-make pprof-cpu-svg
-make pprof-heap-svg
-make pprof-cpu-pdf
-make pprof-heap-pdf
-```
-
-These commands write `cpu.svg`, `heap.svg`, `cpu.pdf`, and `heap.pdf` under `reports/pprof/`. SVG/PDF exports require Graphviz, which can be installed with `brew install graphviz`.
-
-## Tests And Quality Gates
-
-List all developer commands:
-
-```sh
-make help
-```
-
-```sh
-make test
-make coverage
 make check
 ```
 
-The coverage gate requires at least 90% coverage for application packages under `internal/...`. Pre-commit hooks can be installed with:
+Run only tests:
+
+```sh
+make test
+```
+
+Run the coverage gate:
+
+```sh
+make coverage
+```
+
+Install pre-commit hooks:
 
 ```sh
 pre-commit install
 ```
 
-The local pre-commit configuration checks formatting, `go vet`, and coverage.
+The pre-commit configuration checks formatting, `go vet`, and coverage.
